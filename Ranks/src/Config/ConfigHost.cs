@@ -45,6 +45,10 @@ internal sealed class ConfigHost<T> : IDisposable
     /// <remarks>An atomic reference swap, so a hot path never pays for a lookup or a re-bind.</remarks>
     public T Current => _current;
 
+    /// <summary>Raised with the new snapshot once an edit has replaced <see cref="Current"/>.</summary>
+    /// <remarks>On the configuration watcher's thread, never the game thread.</remarks>
+    public event Action<T>? Reloaded;
+
     /// <summary>Creates the file if absent, binds it, and validates. Throws if it cannot be used.</summary>
     /// <param name="bind">Reads the section; for a model whose collection defaults the plain binder would append to.</param>
     public static ConfigHost<T> Create(
@@ -106,6 +110,24 @@ internal sealed class ConfigHost<T> : IDisposable
 
         _current = incoming;
         _logger.LogWarning("Ranks: {File} reloaded.", _fileName);
+
+        NotifyReloaded(incoming);
+    }
+
+    /// <remarks>
+    /// A subscriber's exception is logged here rather than left to surface in the configuration watcher's change
+    /// callback, on a thread this plugin does not own.
+    /// </remarks>
+    private void NotifyReloaded(T incoming)
+    {
+        try
+        {
+            Reloaded?.Invoke(incoming);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ranks: applying the reloaded {File} failed.", _fileName);
+        }
     }
 
     /// <summary>Validates a reloaded config, keeping the previous one if it is unusable.</summary>

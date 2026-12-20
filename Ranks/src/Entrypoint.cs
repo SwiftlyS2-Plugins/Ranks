@@ -17,7 +17,7 @@ namespace Ranks;
 
 [PluginMetadata(
     Id = "Ranks",
-    Version = "1.5.0",
+    Version = "1.6.0",
     Name = "Ranks",
     Author = "Shmitzas",
     Description = "Extensive ranks and playtime data collection plugin.")]
@@ -60,6 +60,7 @@ public sealed partial class Ranks : BasePlugin
     private RankLadder _ladder = null!;
     private RanksEventHub _events = null!;
     private PlayerSessions _sessions = null!;
+    private SaveEventHooks _saveEvents = null!;
     private AwardPipeline _awards = null!;
     private ScoringHandlers _scoring = null!;
     private ScoreboardService _scoreboard = null!;
@@ -120,6 +121,7 @@ public sealed partial class Ranks : BasePlugin
         if (_sessions.SchemaUsable)
         {
             _sessions.Start();
+            _saveEvents.Start();
             Core.Registrator.Register(_scoring);
             _commands.RegisterAll();
             _scoreboard.Start();
@@ -163,6 +165,7 @@ public sealed partial class Ranks : BasePlugin
         _commands?.UnregisterAll();
         _revealer?.Dispose();
         _scoreboard?.Dispose();
+        _saveEvents?.Stop();
         _sessions?.Stop();
         _sessions?.FlushOnUnload(UnloadFlushBudget);
         _migrator?.WaitForRunning(UnloadMigrationBudget);
@@ -198,6 +201,7 @@ public sealed partial class Ranks : BasePlugin
         _events = new RanksEventHub(_logger);
 
         _sessions = new PlayerSessions(Core, _config, _store, _registry, _ladder, _events, _detail, _logger);
+        _saveEvents = new SaveEventHooks(Core, _config, _sessions, _detail, _logger);
         _awards = new AwardPipeline(Core, _config, _points, _ladder, _registry, _events, _detail, _logger);
         _scoreboard = new ScoreboardService(Core, _config, _ladder, _registry, _logger);
         _revealer = new RankRevealer(Core, _config, _detail, _logger);
@@ -224,10 +228,15 @@ public sealed partial class Ranks : BasePlugin
         _scoring.RoundEnded += OnRoundEnded;
     }
 
+    /// <summary>Rolls the period over when due, runs the maintenance check and redraws the scoreboards.</summary>
+    /// <remarks>
+    /// No save pass of its own in either save mode — only a rollover's, when a period closes. Events mode saves after
+    /// round end while <c>Database.SaveEvents</c> lists it, as it does by default, through <see cref="SaveEventHooks"/>;
+    /// Timer mode saves on its timer alone.
+    /// </remarks>
     private void OnRoundEnded()
     {
         _sessions.RollOverIfDue();
-        _ = _sessions.SaveAllAsync();
         _ = _sessions.RunMaintenanceAsync(force: false);
         _scoreboard.ApplyAll();
     }

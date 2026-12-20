@@ -98,6 +98,9 @@ pretending otherwise:
 - `Database.Connection`, `Database.TablePrefix` and `Database.TableSuffix`.
   Changing them mid-session would point a live writer at a different table set.
 - Event hooks and command bindings decided once at `Load` from a config toggle.
+  `Database.SaveMode` is one. `Database.SaveEvents` is the exception: `SaveEventHooks`
+  swaps its hooks on the game thread from `ConfigHost.Reloaded`, raised only after an
+  edit has passed the fingerprint and validation.
 
 ### Never write the watched file from a reload callback
 

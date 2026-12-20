@@ -411,8 +411,9 @@ connect" into one line at boot.
 | Player authorized | Load record (all tables, one round trip). Driven by the **`OnClientSteamAuthorize` core event**, not by connect and not by polling `IPlayer.IsAuthorized`: before Steam authorization the real SteamID is not yet available (`IPlayer.UnauthorizedSteamID` holds the provisional value), so loading on connect keys the record to the wrong id. |
 | Authorization fails | `OnClientSteamAuthorizeFail`. The player is **never tracked** and earns nothing for the session. Logged at **`Warning`, ungated** — a player silently not being tracked is indistinguishable from a bug, so this is the only signal anyone gets. |
 | Load fails | Player is **not** tracked, and the load is retried. Never substitute a fresh empty record — the next absolute save would wipe the real row. |
-| Periodic | Save pass on a configurable interval (`Database.SaveIntervalSeconds`, default `300`). |
-| Round end / map end | Save pass. |
+| Periodic | `Database.SaveMode` `"Timer"` only: save pass every `Database.SaveIntervalSeconds` (default `300`). No game event saves. |
+| Game events | `Database.SaveMode` `"Events"` (the default) only: after each event `Database.SaveEvents` lists (default `["EventRoundEnd"]`), on the next tick, a save of each human the event names, or a save pass when it names nobody. No save timer runs. The list re-hooks on save; the mode needs a restart. |
+| Map change | Each player's disconnect save, below, in either save mode. |
 | Player disconnects | Record stays resident until the newest write queued for it commits its latest values — whichever write that is — and is then dropped; a reconnect before that adopts it. The disconnect handler must not gate on pawn validity. |
 | Plugin unload | Blocking flush with a bounded budget (~8 s), then a wait of the same bound for a module migration still running (FR-DB-05). |
 
@@ -424,7 +425,7 @@ who left.
 **Playtime is banked, not written continuously.** A connected player's running
 session is added to `playtime` on the game thread before every save pass, at
 disconnect and at a period rollover; readers see it live in the meantime. An
-unclean shutdown therefore loses at most one save interval of it, like every
+unclean shutdown therefore loses at most what accrued since the last save, like every
 other counter. A load that lands after its owner has left starts no clock, since
 no disconnect would follow to stop it.
 
@@ -529,8 +530,10 @@ term *season*; the code says *period*.
   per-player value (EloPoints' rating) archives it the way core does, and must
   drop it on `PeriodChanged`, or its next write restores last period's value over
   core's fresh one.
-- **When it turns over.** At round end and on the save timer, so a server whose
-  rounds never end still turns over within `Database.SaveIntervalSeconds`. Every
+- **When it turns over.** At round end in either save mode, and on the save timer
+  under `Database.SaveMode` `"Timer"`, so there a server whose rounds never end
+  still turns over within `Database.SaveIntervalSeconds`; under `"Events"` it waits
+  for the next round end. Every
   resident record rolls on the game thread: its final figures are queued for
   history and written in the **same savepoint** as the fresh row, so a crash can
   never leave a reset without its archive. An offline player's row moves on their

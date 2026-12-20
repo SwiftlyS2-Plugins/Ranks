@@ -22,6 +22,17 @@ Notable changes to Ranks, newest first.
 
 ---
 
+## [1.6.0] - 2026-12-20
+
+- New `Database.SaveMode` picks when players are saved: `"Events"` after the game events in
+  `Database.SaveEvents`, or `"Timer"` every `Database.SaveIntervalSeconds`, never both
+  ([#9](https://github.com/SwiftlyS2-Plugins/Ranks/issues/9)).
+- New `Database.SaveEvents` lists those events, `["EventRoundEnd"]` by default. Edits apply
+  without a restart ([wiki](https://github.com/SwiftlyS2-Plugins/Ranks/wiki/Database#saving)).
+- By default players are now saved at round end only, no longer also every
+  `SaveIntervalSeconds`. Set `SaveMode` to `"Timer"` to keep the interval; round end then no
+  longer saves everyone.
+
 ## [1.5.0] - 2026-11-17
 
 Worth updating if you run Ranks_EloPoints. Update it to 1.2.0, and the other modules, with

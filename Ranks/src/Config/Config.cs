@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Configuration;
+using SwiftlyS2.Shared.GameEventDefinitions;
 
 namespace Ranks.Config;
 
@@ -18,18 +19,20 @@ public sealed class RanksConfig
     public VipOptions Vip { get; set; } = new();
     public GeneralOptions General { get; set; } = new();
 
-    /// <summary>Reads <c>config.jsonc</c>, with <c>Vip.Flags</c> as the file writes it.</summary>
+    /// <summary>Reads <c>config.jsonc</c>, with <c>Vip.Flags</c> and <c>Database.SaveEvents</c> as the file writes them.</summary>
     /// <remarks>
     /// The binder appends a file's array onto a non-empty list, so a replaced flag would still
-    /// grant VIP beside the new one. Binding onto an empty list leaves only the file's; the
-    /// default stands in only when the file has no Flags key at all.
+    /// grant VIP beside the new one, and a replaced save event would still save. Binding onto an
+    /// empty list leaves only the file's; the default stands in only when the file has no key at all.
     /// </remarks>
     internal static RanksConfig Bind(IConfiguration section)
     {
-        var config = new RanksConfig { Vip = { Flags = [] } };
+        var config = new RanksConfig { Vip = { Flags = [] }, Database = { SaveEvents = [] } };
         section.Bind(config);
         if (!section.GetSection("Vip:Flags").Exists() && config.Vip.Flags.Count == 0)
             config.Vip.Flags = [VipOptions.DefaultFlag];
+        if (!section.GetSection("Database:SaveEvents").Exists() && config.Database.SaveEvents.Count == 0)
+            config.Database.SaveEvents = [DatabaseOptions.DefaultSaveEvent];
         return config;
     }
 }
@@ -49,6 +52,25 @@ public sealed class DatabaseOptions
     /// <remarks>Normalised to one leading underscore (FR-DB-03).</remarks>
     public string TableSuffix { get; set; } = "";
 
+    /// <remarks>
+    /// A string, not an enum, so the file reads a name: an unknown name fails an enum's bind before
+    /// ConfigValidator sees it, and a number binds to one. ConfigValidator resets anything else to
+    /// Events. Read once at load, like the interval (FR-DB-07).
+    /// </remarks>
+    [Description("Events (save on the SaveEvents game events) or Timer (save every SaveIntervalSeconds). Restart to apply.")]
+    public string SaveMode { get; set; } = SaveModes.Events;
+
+    /// <remarks>
+    /// SwiftlyS2 game event type names, matched ignoring case. Events mode only, and re-hooked on
+    /// every edit (FR-DB-07). The value seeds the generated file; <see cref="RanksConfig.Bind"/> keeps
+    /// the file's list from being appended to it.
+    /// </remarks>
+    [Description("Events mode: SwiftlyS2 game events after which the players they name are saved, or everyone when they name none.")]
+    public List<string> SaveEvents { get; set; } = [DefaultSaveEvent];
+
+    internal const string DefaultSaveEvent = nameof(EventRoundEnd);
+
+    /// <remarks>Timer mode only.</remarks>
     public int SaveIntervalSeconds { get; set; } = 300;
 
     /// <remarks><c>0</c> never purges.</remarks>
@@ -113,6 +135,18 @@ public sealed class RankOptions
     public bool BotsEnabled { get; set; } = false;
 
     public bool FfaMode { get; set; } = false;
+}
+
+/// <summary>The values <c>Database.SaveMode</c> takes once ConfigValidator has matched it, ignoring case.</summary>
+public static class SaveModes
+{
+    /// <summary>Players are saved after the <c>Database.SaveEvents</c> game events; no save timer runs.</summary>
+    public const string Events = "Events";
+
+    /// <summary>Players are saved every <c>Database.SaveIntervalSeconds</c>; no game event is hooked for it.</summary>
+    public const string Timer = "Timer";
+
+    internal static readonly string[] All = [Events, Timer];
 }
 
 /// <summary>How the length of a virtual purge period is decided (FR-DB-10).</summary>

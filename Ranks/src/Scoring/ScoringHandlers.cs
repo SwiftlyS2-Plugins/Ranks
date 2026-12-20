@@ -44,7 +44,7 @@ internal sealed class ScoringHandlers
         _logger = logger;
     }
 
-    /// <summary>Raised at round end so the host can run its save pass and maintenance check.</summary>
+    /// <summary>Raised at round end so the host can run its period rollover and maintenance check.</summary>
     public event Action? RoundEnded;
 
     [GameEventHandler(HookMode.Post)]
