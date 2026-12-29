@@ -36,6 +36,12 @@ Notable changes to Ranks, newest first.
   and the rank for it, instead of 0
   ([#10](https://github.com/SwiftlyS2-Plugins/Ranks/issues/10)).
   With Ranks_EloPoints, update it to 1.2.1 as well.
+- With a URI connection in `configs/database.jsonc`, such as `"sqlite://ranks.db"`, Ranks
+  and its modules now create their tables instead of logging `Ranks: migrations failed`
+  ([#11](https://github.com/SwiftlyS2-Plugins/Ranks/issues/11)).
+- On SQLite the startup line shows the database file's full path.
+- A SQLite file that cannot be opened is reported with its full path and how to fix the
+  entry ([wiki](https://github.com/SwiftlyS2-Plugins/Ranks/wiki/Database#sqlite)).
 
 ## [1.5.0] - 2026-11-17
 

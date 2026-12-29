@@ -40,11 +40,15 @@ internal sealed class DatabaseConnection
     {
         var info = core.Database.GetConnectionInfo(name);
 
-        logger.LogInformation(
-            "Ranks: database '{Name}' resolved to {Driver} {Host}:{Port}/{Database}",
-            name, info.Driver, info.Host, info.Port, info.Database);
+        if (IsSqlite(info))
+            logger.LogInformation(
+                "Ranks: database '{Name}' resolved to sqlite {File}", name, SqliteFile(info));
+        else
+            logger.LogInformation(
+                "Ranks: database '{Name}' resolved to {Driver} {Host}:{Port}/{Database}",
+                name, info.Driver, info.Host, info.Port, info.Database);
 
-        ProveUsable(core, name);
+        ProveUsable(core, name, info);
 
         return new DatabaseConnection(core, name, info);
     }
@@ -57,7 +61,7 @@ internal sealed class DatabaseConnection
     /// </remarks>
     public IDbConnection Create() => _core.Database.GetConnection(Name);
 
-    private static void ProveUsable(ISwiftlyCore core, string name)
+    private static void ProveUsable(ISwiftlyCore core, string name, DatabaseConnectionInfo info)
     {
         try
         {
@@ -66,9 +70,34 @@ internal sealed class DatabaseConnection
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException(
-                $"Database.Connection '{name}' could not be opened. Check the entry in SwiftlyS2's " +
-                "configs/database.jsonc — host, port, credentials and database name.", ex);
+            throw new InvalidOperationException(OpenFailure(name, info), ex);
         }
     }
+
+    /// <remarks>
+    /// An object entry's <c>database</c> reaches SQLite as written, so a relative path opens from the
+    /// server's working directory; SwiftlyS2 resolves only a bare <c>sqlite://</c> file name under
+    /// <c>swiftlys2/data</c>.
+    /// </remarks>
+    private static string OpenFailure(string name, DatabaseConnectionInfo info) =>
+        IsSqlite(info)
+            ? $"Database.Connection '{name}' could not open the SQLite file {SqliteFile(info)}. " +
+              "Its folder must exist and be writable by the server. In SwiftlyS2's " +
+              "configs/database.jsonc, an object entry's relative \"database\" path is opened from " +
+              "the server's working directory, not swiftlys2/data: use \"sqlite://<file>\" or an " +
+              "absolute path."
+            : $"Database.Connection '{name}' could not be opened. Check the entry in SwiftlyS2's " +
+              "configs/database.jsonc — host, port, credentials and database name.";
+
+    /// <remarks>
+    /// SwiftlyS2 opens SQLite for this exact driver name only; any other spelling is unsupported.
+    /// </remarks>
+    private static bool IsSqlite(DatabaseConnectionInfo info) => info.Driver == "sqlite";
+
+    /// <summary>The file the SQLite connection opens, as a full path; a blank one as it is.</summary>
+    /// <remarks>
+    /// System.Data.SQLite resolves a relative <c>Data Source</c> against the working directory.
+    /// </remarks>
+    private static string SqliteFile(DatabaseConnectionInfo info) =>
+        string.IsNullOrWhiteSpace(info.Database) ? info.Database : Path.GetFullPath(info.Database);
 }
