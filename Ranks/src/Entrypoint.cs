@@ -206,7 +206,7 @@ public sealed partial class Ranks : BasePlugin
         _scoreboard = new ScoreboardService(Core, _config, _ladder, _registry, _logger);
         _revealer = new RankRevealer(Core, _config, _detail, _logger);
         _scoring = new ScoringHandlers(Core, _config, _awards, _registry, _detail, _logger);
-        _reset = new PlayerReset(_ladder, _sessions, _scoreboard, _events);
+        _reset = new PlayerReset(_config, _ladder, _sessions, _scoreboard, _events);
         _menuEntries = new MenuEntryRegistry(_logger);
 
         // Before the menus, which read the leaderboard through it. Nothing in the API needs them

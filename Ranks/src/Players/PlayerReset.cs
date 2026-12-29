@@ -1,4 +1,5 @@
 using Ranks.Api;
+using Ranks.Config;
 using Ranks.Contract;
 using Ranks.Ranking;
 using Ranks.Scoreboard;
@@ -12,13 +13,15 @@ namespace Ranks.Players;
 /// </remarks>
 internal sealed class PlayerReset
 {
+    private readonly ConfigHost<RanksConfig> _config;
     private readonly RankLadder _ladder;
     private readonly PlayerSessions _sessions;
     private readonly ScoreboardService _scoreboard;
     private readonly RanksEventHub _events;
 
-    public PlayerReset(RankLadder ladder, PlayerSessions sessions, ScoreboardService scoreboard, RanksEventHub events)
+    public PlayerReset(ConfigHost<RanksConfig> config, RankLadder ladder, PlayerSessions sessions, ScoreboardService scoreboard, RanksEventHub events)
     {
+        _config = config;
         _ladder = ladder;
         _sessions = sessions;
         _scoreboard = scoreboard;
@@ -32,7 +35,8 @@ internal sealed class PlayerReset
     /// </remarks>
     public void Apply(PlayerRecord record)
     {
-        record.ClearProgress(0, _ladder.IndexFor(0));
+        var minPoints = _config.Current.Rank.MinPoints;
+        record.ClearProgress(minPoints, _ladder.IndexFor(minPoints));
 
         // Saved immediately so a disconnect before the next autosave cannot resurrect the old row.
         _ = _sessions.SavePlayerAsync(record.SteamId);

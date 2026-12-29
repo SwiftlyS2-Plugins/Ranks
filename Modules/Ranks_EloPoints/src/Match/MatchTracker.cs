@@ -132,7 +132,7 @@ internal sealed class MatchTracker
     /// <remarks>
     /// The only moment a mid-match joiner's counters are guaranteed readable. Without it they
     /// would be scored against a zero baseline, which reads as a perfect game. Core's points — StartPoints when those
-    /// are 0 — stand in for a rating still being read, marked so the stored one replaces them when it lands: they are
+    /// sit on MinPoints — stand in for a rating still being read, marked so the stored one replaces them when it lands: they are
     /// rounded, and may hold points another plugin gave, which the next settle would carry into the rating.
     /// </remarks>
     public void OnPlayerDataLoaded(ulong steamId, in PerfCounters counters, int corePoints)
@@ -160,10 +160,10 @@ internal sealed class MatchTracker
         return _sessions.GetValueOrDefault(steamId);
     }
 
-    /// <summary>Stands core's points — StartPoints when those are 0 — in for a rating not resolved yet, until the stored one lands.</summary>
+    /// <summary>Stands core's points — StartPoints when those sit on MinPoints — in for a rating not resolved yet, until the stored one lands.</summary>
     private void SeedFromCore(MatchSession session, int corePoints)
     {
-        session.Rating = corePoints > 0 ? corePoints : StartPoints();
+        session.Rating = corePoints > MinPoints() ? corePoints : StartPoints();
         session.RatingResolved = true;
         session.RatingSeededFromCore = true;
     }
@@ -745,8 +745,8 @@ internal sealed class MatchTracker
     /// <summary>The rating a player with none in the current period starts from: core's points, else StartPoints.</summary>
     /// <remarks>
     /// Core's points cover a server migrating from core scoring, where the accumulated total is the
-    /// only starting signal there is. After a new period they are StartPoints and after a reset 0, so
-    /// both start the player where a new one starts.
+    /// only starting signal there is. After a new period they are StartPoints and after a reset MinPoints,
+    /// which core's points carry no mark of, so a total on that floor starts the player where a new one starts.
     /// </remarks>
     private double StartingRating(ulong steamId)
     {
@@ -754,11 +754,14 @@ internal sealed class MatchTracker
 
         var corePoints = _bridge.GetPoints(steamId) ?? 0;
 
-        return corePoints > 0 ? corePoints : StartPoints();
+        return corePoints > MinPoints() ? corePoints : StartPoints();
     }
 
     /// <summary>Core's <c>Rank.StartPoints</c>, or the fallback while core is unreachable.</summary>
     private int StartPoints() => _bridge.IsAvailable ? _bridge.GetSettings()?.StartPoints ?? DefaultStartRating : DefaultStartRating;
+
+    /// <summary>Core's <c>Rank.MinPoints</c>, or 0 while core is unreachable.</summary>
+    private int MinPoints() => _bridge.IsAvailable ? _bridge.GetSettings()?.MinPoints ?? 0 : 0;
 
     private int ResolveMatchRounds()
     {

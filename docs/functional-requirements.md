@@ -563,7 +563,8 @@ term *season*; the code says *period*.
   closes a month after it began, before its scheduled end when N exceeds that month.
 - **A reset (`!resetrank`, `!resetmyrank`) clears the current period only.** Past
   periods are history; a past leaderboard does not change because someone reset
-  today. Modules are told through `PlayerReset` (FR-API-13).
+  today. Points go to `Rank.MinPoints` (FR-RNK-04), the rank with them. Modules are
+  told through `PlayerReset` (FR-API-13).
 - **A purge (FR-DB-08) still deletes everything** a purged player holds, history
   included.
 - **All-time points** are what a player would hold had no period reset them: each

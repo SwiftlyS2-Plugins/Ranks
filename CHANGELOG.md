@@ -32,6 +32,10 @@ Notable changes to Ranks, newest first.
 - By default players are now saved at round end only, no longer also every
   `SaveIntervalSeconds`. Set `SaveMode` to `"Timer"` to keep the interval; round end then no
   longer saves everyone.
+- `!resetrank`, `!resetmyrank` and the Settings reset now put the player on `Rank.MinPoints`
+  and the rank for it, instead of 0
+  ([#10](https://github.com/SwiftlyS2-Plugins/Ranks/issues/10)).
+  With Ranks_EloPoints, update it to 1.2.1 as well.
 
 ## [1.5.0] - 2026-11-17
 
