@@ -22,7 +22,7 @@ Notable changes to Ranks, newest first.
 
 ---
 
-## [1.6.0] - 2026-12-20
+## [1.5.1] - 2026-12-29
 
 - New `Database.SaveMode` picks when players are saved: `"Events"` after the game events in
   `Database.SaveEvents`, or `"Timer"` every `Database.SaveIntervalSeconds`, never both
