@@ -436,6 +436,7 @@ effect — but a renamed command needs the restart.
 | `Rank.MinPoints` | `>= 0` | clamp + warn (FR-PTS-05's formula assumes non-negative) |
 | `Database.MaintenanceIntervalHours` | `>= 0` | clamp to `0` + warn (`0` = load-only) |
 | `Database.VirtualPurgeMode` | `0` (Days) or `1` (Monthly) | reset to `0` + warn — `VirtualPurgeDays` stays in charge. An unknown *name* fails the bind itself, before validation |
+| `Database.SaveMode` | `Events` or `Timer`, ignoring case | reset to `Events` + warn — a string rather than an enum, so no value fails the bind |
 | `Scoreboard.CustomRankStep` | `>= 1` | clamp to `1` + warn — `1` is K4-LevelRanks' mode 0 (FR-SCB-03) |
 
 Throw for identifiers, clamp for numbers: a bad multiplier is a bad game, a bad
@@ -1011,7 +1012,7 @@ the caller — a failed purge must not abort `Load`.
 period; `PlayerStore` owns every period-aware statement. Three rules carry it:
 
 - **The active period moves only on the game thread**, in `RollOverIfDue` (round
-  end, save timer, and a loaded record found on a newer period). Each resident
+  end, the save timer in Timer save mode, and a loaded record found on a newer period). Each resident
   record goes through `PlayerRecord.StartPeriod`, which banks its running playtime
   session, queues its figures as `PendingArchives` and clears progress through the
   one `ClearProgress`.

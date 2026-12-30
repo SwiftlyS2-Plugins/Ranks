@@ -111,8 +111,8 @@ internal sealed class PlayerSessions
 
     /// <summary>Moves every resident record into the due period once a boundary has passed.</summary>
     /// <remarks>
-    /// Game thread only — it rewrites records gameplay mutates. Runs at round end and on the save
-    /// timer, so a server whose rounds never end still turns over within one save interval. With
+    /// Game thread only — it rewrites records gameplay mutates. Runs at round end and, in Timer save mode, on the save
+    /// timer, so there a server whose rounds never end still turns over within one save interval. With
     /// periods off nothing is ever due, which freezes the period rather than starting a new one.
     /// <para>
     /// Nothing is due before the active period's <c>PeriodClock.EndOf</c>, which after a schedule
@@ -158,6 +158,13 @@ internal sealed class PlayerSessions
         _ = SaveAllAsync();
     }
 
+    /// <summary>True when players are saved after <c>Database.SaveEvents</c> rather than on the save timer.</summary>
+    /// <remarks>
+    /// Fixed by <see cref="Start"/>, so <c>Database.SaveMode</c> needs a restart like the interval does, and an edit can
+    /// never leave both running, or neither.
+    /// </remarks>
+    public bool SavesOnEvents { get; private set; }
+
     public void Start()
     {
         _core.Event.OnClientSteamAuthorize += OnSteamAuthorized;
@@ -165,6 +172,7 @@ internal sealed class PlayerSessions
         _core.Event.OnClientPutInServer += OnPutInServer;
         _core.Event.OnClientDisconnected += OnDisconnected;
 
+        SavesOnEvents = _config.Current.Database.SaveMode == SaveModes.Events;
         StartSaveTimer();
     }
 
@@ -179,8 +187,12 @@ internal sealed class PlayerSessions
         _saveTimer = null;
     }
 
+    /// <summary>Rolls over and saves every player every <c>Database.SaveIntervalSeconds</c>, in Timer save mode only.</summary>
+    /// <remarks>In Events mode no timer exists at all: <c>SaveEventHooks</c> saves on the configured game events instead.</remarks>
     private void StartSaveTimer()
     {
+        if (SavesOnEvents) return;
+
         var interval = _config.Current.Database.SaveIntervalSeconds;
         if (interval <= 0) return;
 

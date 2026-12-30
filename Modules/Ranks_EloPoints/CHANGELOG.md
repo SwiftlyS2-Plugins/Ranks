@@ -14,6 +14,11 @@ Notable changes to Ranks_EloPoints, newest first.
 
      See .github/instructions/changelog.instructions.md for the full style. -->
 
+## [1.2.1] - 2026-12-29
+
+- With Ranks 1.5.1 and `Rank.MinPoints` above 0, a player's first match after `!resetrank`
+  or `!resetmyrank` is rated from `Rank.StartPoints` instead of `Rank.MinPoints`.
+
 ## [1.2.0] - 2026-11-17
 
 Worth updating on every server that runs it.

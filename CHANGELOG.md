@@ -22,6 +22,27 @@ Notable changes to Ranks, newest first.
 
 ---
 
+## [1.5.1] - 2026-12-29
+
+- New `Database.SaveMode` picks when players are saved: `"Events"` after the game events in
+  `Database.SaveEvents`, or `"Timer"` every `Database.SaveIntervalSeconds`, never both
+  ([#9](https://github.com/SwiftlyS2-Plugins/Ranks/issues/9)).
+- New `Database.SaveEvents` lists those events, `["EventRoundEnd"]` by default. Edits apply
+  without a restart ([wiki](https://github.com/SwiftlyS2-Plugins/Ranks/wiki/Database#saving)).
+- By default players are now saved at round end only, no longer also every
+  `SaveIntervalSeconds`. Set `SaveMode` to `"Timer"` to keep the interval; round end then no
+  longer saves everyone.
+- `!resetrank`, `!resetmyrank` and the Settings reset now put the player on `Rank.MinPoints`
+  and the rank for it, instead of 0
+  ([#10](https://github.com/SwiftlyS2-Plugins/Ranks/issues/10)).
+  With Ranks_EloPoints, update it to 1.2.1 as well.
+- With a URI connection in `configs/database.jsonc`, such as `"sqlite://ranks.db"`, Ranks
+  and its modules now create their tables instead of logging `Ranks: migrations failed`
+  ([#11](https://github.com/SwiftlyS2-Plugins/Ranks/issues/11)).
+- On SQLite the startup line shows the database file's full path.
+- A SQLite file that cannot be opened is reported with its full path and how to fix the
+  entry ([wiki](https://github.com/SwiftlyS2-Plugins/Ranks/wiki/Database#sqlite)).
+
 ## [1.5.0] - 2026-11-17
 
 Worth updating if you run Ranks_EloPoints. Update it to 1.2.0, and the other modules, with

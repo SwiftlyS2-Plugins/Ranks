@@ -328,7 +328,7 @@ internal sealed class SchemaMigrator
             string.Join(", ", stale.Select(Path.GetFileName)));
     }
 
-    /// <summary>The named connection's string, with SwiftlyS2's MySQL timeout key corrected.</summary>
+    /// <summary>The named connection's string as <c>key=value</c> pairs, with SwiftlyS2's MySQL timeout key corrected.</summary>
     /// <remarks>
     /// <c>DatabaseConnectionInfo.ToString()</c> writes Npgsql's <c>Timeout=</c> for mysql too, and
     /// MySqlConnector throws "Option 'timeout' not supported" on it. SwiftlyS2's own factory sets
@@ -338,6 +338,8 @@ internal sealed class SchemaMigrator
     /// </remarks>
     private string MigratorConnectionString()
     {
+        if (IsUriEntry) return ProviderConnectionString();
+
         var raw = _core.Database.GetConnectionString(_database.Name);
         var driver = _database.Info.Driver?.Trim().ToLowerInvariant() ?? string.Empty;
 
@@ -352,6 +354,17 @@ internal sealed class SchemaMigrator
         if (!builder.ContainsKey("connectiontimeout")) builder["ConnectionTimeout"] = timeout;
 
         return builder.ConnectionString;
+    }
+
+    /// <summary>The provider string SwiftlyS2's own connection opens, for an entry written as a URI.</summary>
+    /// <remarks>
+    /// SwiftlyS2 builds it with the provider's builder, a <c>sqlite://</c> file already resolved to the
+    /// path it opens. Read unopened: MySqlConnector strips the password once opened.
+    /// </remarks>
+    private string ProviderConnectionString()
+    {
+        using var connection = _database.Create();
+        return connection.ConnectionString;
     }
 
     /// <remarks>
@@ -454,4 +467,11 @@ internal sealed class SchemaMigrator
     }
 
     private string Driver => _database.Info.Driver?.Trim().ToLowerInvariant() ?? string.Empty;
+
+    /// <remarks>
+    /// SwiftlyS2 sets <c>RawUri</c> only for an entry written as a URI, such as <c>sqlite://ranks.db</c>, and
+    /// <c>GetConnectionString</c> then returns it as written, which no ADO provider parses: FluentMigrator fails with
+    /// "Invalid ConnectionString format … no equal sign found".
+    /// </remarks>
+    private bool IsUriEntry => !string.IsNullOrWhiteSpace(_database.Info.RawUri);
 }

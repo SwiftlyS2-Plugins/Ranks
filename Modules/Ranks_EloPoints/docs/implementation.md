@@ -455,8 +455,10 @@ they have a row. Resolution order:
 
 1. this module's table, for the **current period**, read once per player per
    session and cached on the session;
-2. core's `GetPoints` — covers a server migrating from core scoring, where the
-   accumulated points are the only starting signal there is;
+2. core's `GetPoints` above `Rank.MinPoints` — covers a server migrating from core
+   scoring, where the accumulated points are the only starting signal there is. A
+   reset leaves them on `MinPoints`, which core's points carry no mark of, so a
+   total on that floor falls through to step 3;
 3. `Rank.StartPoints`.
 
 The period is captured on the game thread and passed in. A row on an older
@@ -490,12 +492,13 @@ discarded rather than landing the wiped rating on top of the new seed.
 
 **Core's points can arrive first.** `PlayerDataLoaded` can land before the
 read, and seeds an unresolved session from core's points — `StartPoints` when
-those are 0 — so the player counts in team averages at once. That seed is only a
-stand-in, marked `RatingSeededFromCore`: the points are rounded, and may hold
-points another plugin gave, which the next settle would carry into the rating. A
-stored rating read for the same generation replaces it; a rating a settle, an
-admin's change or a reset has set since is never replaced. Finding no row leaves
-the seed, which is what step 2 above would choose anyway.
+those sit on `Rank.MinPoints` — so the player counts in team averages at once.
+That seed is only a stand-in, marked `RatingSeededFromCore`: the points are
+rounded, and may hold points another plugin gave, which the next settle would
+carry into the rating. A stored rating read for the same generation replaces
+it; a rating a settle, an admin's change or a reset has set since is never
+replaced. Finding no row leaves the seed, which is what step 2 above would
+choose anyway.
 
 **The read can arrive first, too.** A read finding no row resolves the session
 from step 2 or 3 only once core holds the player's record — the bridge's
@@ -953,8 +956,9 @@ period in core, and core raises `PlayerReset` afterwards. `OnPlayerReset`:
    Past periods stay;
 2. **marks the cache "no rating" for that period**, so a read while the delete
    waits cannot find the old row;
-3. **re-seeds the player's session in place** from core's points — 0 after a
-   reset, so `StartPoints` — without a read, and drops the rounds it had accrued.
+3. **re-seeds the player's session in place** from core's points —
+   `Rank.MinPoints` after a reset, so `StartPoints` — without a read, and drops
+   the rounds it had accrued.
 
 The session is re-seeded rather than removed because nothing re-adds a session for
 a player who is still connected (§6.3): removing it would leave them unrated until

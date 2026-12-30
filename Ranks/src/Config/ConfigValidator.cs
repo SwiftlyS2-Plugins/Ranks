@@ -76,6 +76,27 @@ internal static partial class ConfigValidator
 
     private static string AsConfigValue(VirtualPurgeMode mode) => $"{(int)mode} ({mode})";
 
+    /// <remarks>
+    /// Falls back to Events, the default, rather than throwing: either mode saves, so a typo costs
+    /// when the saves happen, never whether they do.
+    /// </remarks>
+    private static void ResolveSaveMode(DatabaseOptions database, ILogger logger)
+    {
+        var known = Array.Find(SaveModes.All, mode => string.Equals(mode, database.SaveMode, StringComparison.OrdinalIgnoreCase));
+
+        if (known is not null)
+        {
+            database.SaveMode = known;
+            return;
+        }
+
+        logger.LogWarning(
+            "Ranks: Database.SaveMode '{Value}' is not a known mode; using {Fallback}. Valid values: {Valid}.",
+            database.SaveMode, SaveModes.Events, string.Join(", ", SaveModes.All));
+
+        database.SaveMode = SaveModes.Events;
+    }
+
     private static void RequireSafeAffix(string value, string key)
     {
         if (SqlIdentifier.IsMatch(value)) return;
@@ -87,6 +108,7 @@ internal static partial class ConfigValidator
 
     private static void ClampDatabase(DatabaseOptions database, ILogger logger)
     {
+        ResolveSaveMode(database, logger);
         database.SaveIntervalSeconds = AtLeast(database.SaveIntervalSeconds, 1, "Database.SaveIntervalSeconds", logger);
         database.PurgeDays = AtLeast(database.PurgeDays, 0, "Database.PurgeDays", logger);
         database.VirtualPurgeDays = AtLeast(database.VirtualPurgeDays, 0, "Database.VirtualPurgeDays", logger);
